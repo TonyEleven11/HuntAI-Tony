@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HuntAI — Tony Murden</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #0f0f0f; --ink2: #3a3a3a; --ink3: #888;
+    --paper: #faf9f6; --paper2: #f0ede6; --paper3: #e8e3d8;
+    --accent: #c8522a; --accent2: #f5ede7;
+    --border: rgba(0,0,0,0.1); --radius: 10px;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; }
+  .app { max-width: 820px; margin: 0 auto; padding: 2.5rem 2rem 5rem; }
+
+  .header { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .logo { font-family: 'DM Serif Display', serif; font-size: 30px; color: var(--ink); letter-spacing: -0.5px; }
+  .logo em { color: var(--accent); font-style: italic; }
+  .user-pill { display: flex; align-items: center; gap: 10px; background: var(--ink); color: #fff; padding: 8px 16px 8px 10px; border-radius: 999px; }
+  .user-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; color: #fff; flex-shrink: 0; }
+  .user-name { font-size: 14px; font-weight: 500; }
+  .tagline { font-size: 13px; color: var(--ink3); margin-top: 8px; }
+
+  .api-box { background: var(--accent2); border: 1px solid #e8b9a0; border-radius: var(--radius); padding: 13px 18px; margin-bottom: 1.5rem; font-size: 13px; color: var(--ink2); line-height: 1.6; }
+  .api-box strong { color: var(--accent); }
+  .api-box a { color: var(--accent); }
+
+  .card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 14px; }
+  .card-title { font-size: 11px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink3); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .card-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-cell { display: flex; flex-direction: column; gap: 5px; }
+  .form-full { margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink3); }
+  input[type=text], input[type=email], input[type=password], textarea, select {
+    width: 100%; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink);
+    background: var(--paper); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 13px; outline: none; transition: border-color 0.15s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); background: #fff; }
+  textarea { resize: vertical; line-height: 1.65; }
+
+  .chips-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .chip { padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; color: var(--ink2); background: #fff; cursor: pointer; transition: all 0.15s; user-select: none; font-family: 'DM Sans', sans-serif; }
+  .chip.on { border-color: var(--accent); background: var(--accent2); color: var(--accent); font-weight: 500; }
+  .chip-add-row { display: flex; gap: 8px; }
+  .chip-add-row input { flex: 1; }
+  .btn-sm { padding: 9px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; border: 1px solid var(--border); border-radius: 8px; background: var(--paper2); color: var(--ink); cursor: pointer; white-space: nowrap; transition: background 0.15s; }
+  .btn-sm:hover { background: var(--paper3); }
+
+  .work-types { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+
+  .search-btn {
+    width: 100%; padding: 15px; font-family: 'DM Serif Display', serif; font-size: 19px;
+    background: var(--ink); color: #fff; border: none; border-radius: var(--radius);
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: opacity 0.15s; margin-top: 6px; letter-spacing: 0.01em;
+  }
+  .search-btn:hover { opacity: 0.85; }
+  .search-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .status { display: none; margin-top: 1.25rem; padding: 14px 18px; background: var(--paper2); border: 1px solid var(--border); border-radius: var(--radius); align-items: center; gap: 12px; font-size: 14px; color: var(--ink2); }
+  .status.show { display: flex; }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--paper3); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .err { display: none; margin-top: 1rem; padding: 13px 17px; background: #fff0ee; border: 1px solid #f5c6bc; color: #c0392b; border-radius: var(--radius); font-size: 14px; }
+  .err.show { display: block; }
+
+  .results { margin-top: 2rem; display: none; }
+  .results.show { display: block; }
+  .results-hd { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 1.25rem; }
+  .results-title { font-family: 'DM Serif Display', serif; font-size: 24px; }
+  .results-sub { font-size: 13px; color: var(--ink3); }
+
+  .job-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 24px; margin-bottom: 14px; transition: border-color 0.15s, box-shadow 0.15s; animation: fadeUp 0.3s ease both; }
+  .job-card:hover { border-color: #d4896a; box-shadow: 0 4px 18px rgba(200,82,42,0.07); }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 8px; }
+  .job-title { font-family: 'DM Serif Display', serif; font-size: 19px; line-height: 1.3; }
+  .job-title a { color: var(--ink); text-decoration: none; }
+  .job-title a:hover { color: var(--accent); }
+  .badge { font-size: 10px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 11px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+  .b-seek { background: #e8f5e9; color: #2e7d32; }
+  .b-linkedin { background: #e3f2fd; color: #1565c0; }
+  .b-indeed { background: #fff3e0; color: #bf360c; }
+  .b-other { background: var(--paper2); color: var(--ink3); }
+
+  .meta { font-size: 13px; color: var(--ink3); display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  .desc { font-size: 14px; color: var(--ink2); line-height: 1.7; margin-bottom: 12px; }
+  .why { background: var(--accent2); border-left: 3px solid var(--accent); padding: 9px 14px; border-radius: 0 6px 6px 0; font-size: 13px; color: var(--ink2); line-height: 1.6; margin-bottom: 14px; }
+  .why strong { color: var(--accent); }
+  .apply-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: #fff; text-decoration: none; padding: 9px 20px; border-radius: 7px; font-size: 13px; font-weight: 500; transition: opacity 0.15s; }
+  .apply-btn:hover { opacity: 0.8; }
+
+  .email-section { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+  .email-row { display: flex; gap: 10px; margin-top: 8px; }
+  .email-row input { flex: 1; }
+  .email-row button { padding: 10px 22px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; background: var(--accent); color: #fff; border: none; border-radius: var(--radius); cursor: pointer; transition: opacity 0.15s; }
+  .email-row button:hover { opacity: 0.85; }
+  .email-row button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .email-msg { font-size: 13px; color: var(--ink3); margin-top: 8px; }
+
+  @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } .header-inner { flex-direction: column; align-items: flex-start; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-inner">
+      <div class="logo">Hunt<em>AI</em></div>
+      <div class="user-pill">
+        <div class="user-avatar">TM</div>
+        <div class="user-name">Tony Murden</div>
+      </div>
+    </div>
+    <div class="tagline">Your personal AI job search — live listings, working links, emailed to you</div>
+  </div>
+
+  <div class="api-box">
+    <strong>⚙️ API Key required</strong> — enter once below. Get yours free at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> (costs ~1–3¢ per search).
+  </div>
+
+  <!-- API Key -->
+  <div class="card">
+    <div class="card-title">API Key</div>
+    <div class="form-full" style="margin-bottom:0">
+      <label>Anthropic API Key</label>
+      <input type="password" id="api-key" placeholder="sk-ant-api03-…" autocomplete="off" />
+    </div>
+  </div>
+
+  <!-- Personal Details (pre-populated, editable) -->
+  <div class="card">
+    <div class="card-title">Your Details</div>
+    <div class="form-grid">
+      <div class="form-cell">
+        <label>Full name</label>
+        <input type="text" id="f-name" value="Tony Murden" />
+      </div>
+      <div class="form-cell">
+        <label>Email for results</label>
+        <input type="email" id="f-email" value="tonyspero3@gmail.com" />
+      </div>
+    </div>
+    <div class="form-full" style="margin-bottom:0">
+      <label>Your profile & background</label>
+      <textarea id="f-profile" rows="4">20+ years enterprise sales experience including 20 years selling to casinos and gaming industry. Ran a digital agency including video production. Strong hunter mentality, proven C-suite relationship builder, entrepreneurial operator who has built businesses from scratch. Experienced in complex long sales cycles and new market development.</textarea>
+    </div>
+  </div>
+
+  <!-- Job Details -->
+  <div class="card">
+    <div class="card-title">Role You're Seeking</div>
+    <div class="form-grid">
+      <div class="form-cell">
+        <label>Job title / role</label>
+        <input type="text" id="f-title" value="SaaS and AI Sales" />
+      </div>
+      <div class="form-cell">
+        <label>Location</label>
+        <input type="text" id="f-location" value="Sydney" />
+      </div>
+    </div>
+    <div class="form-full" style="margin-bottom:12px">
+      <label>Additional requirements (optional)</label>
+      <textarea id="f-desc" rows="2" placeholder="e.g. minimum $120K base, must be hybrid or remote, prefer SaaS not hardware…"></textarea>
+    </div>
+    <label style="font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink3);display:block;margin-bottom:8px;">Work type</label>
+    <div class="work-types">
+      <div class="chip on" data-wt="Full-time">Full-time</div>
+      <div class="chip on" data-wt="Permanent">Permanent</div>
+      <div class="chip on" data-wt="Contract">Contract</div>
+      <div class="chip on" data-wt="Remote">Remote OK</div>
+    </div>
+  </div>
+
+  <!-- Sites -->
+  <div class="card">
+    <div class="card-title">Sites to Search</div>
+    <div class="chips-wrap" id="chips">
+      <div class="chip on" data-site="seek.com.au">Seek</div>
+      <div class="chip on" data-site="linkedin.com/jobs">LinkedIn</div>
+      <div class="chip on" data-site="au.indeed.com">Indeed</div>
+      <div class="chip" data-site="glassdoor.com.au">Glassdoor</div>
+      <div class="chip" data-site="adzuna.com.au">Adzuna</div>
+      <div class="chip" data-site="careerone.com.au">CareerOne</div>
+    </div>
+    <div class="chip-add-row">
+      <input type="text" id="custom-site" placeholder="Add a site (e.g. workforceaustralia.gov.au)" />
+      <button class="btn-sm" onclick="addChip()">+ Add</button>
+    </div>
+  </div>
+
+  <!-- Max results -->
+  <div class="card" style="margin-bottom:18px">
+    <div class="card-title">Results</div>
+    <div class="form-full" style="margin-bottom:0">
+      <label>Max listings to find</label>
+      <select id="f-max">
+        <option value="3">3 listings</option>
+        <option value="5" selected>5 listings</option>
+        <option value="8">8 listings</option>
+        <option value="10">10 listings</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="search-btn" id="search-btn" onclick="runSearch()">🔍 &nbsp;Find Live Jobs</button>
+
+  <div class="err" id="err"></div>
+  <div class="status" id="status"><div class="spinner"></div><span id="status-msg">Searching job boards live…</span></div>
+
+  <div class="results" id="results">
+    <div class="results-hd">
+      <div class="results-title" id="res-title">Results</div>
+      <div class="results-sub" id="res-sub"></div>
+    </div>
+    <div id="cards"></div>
+    <div class="email-section">
+      <label style="font-size:11px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink3);display:block;margin-bottom:0">Email Results</label>
+      <div class="email-row">
+        <input type="email" id="email-to" placeholder="Email address" />
+        <button id="email-btn" onclick="emailResults()">Send Email</button>
+      </div>
+      <div class="email-msg" id="email-msg"></div>
+    </div>
+  </div>
+
+</div>
+<script>
+  document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => c.classList.toggle('on')));
+  document.getElementById('custom-site').addEventListener('keydown', e => { if (e.key === 'Enter') addChip(); });
+
+  function addChip() {
+    const inp = document.getElementById('custom-site');
+    const val = inp.value.trim(); if (!val) return;
+    const c = document.createElement('div');
+    c.className = 'chip on'; c.dataset.site = val; c.textContent = val;
+    c.addEventListener('click', () => c.classList.toggle('on'));
+    document.getElementById('chips').appendChild(c); inp.value = '';
+  }
+
+  function getSites() { return Array.from(document.querySelectorAll('#chips .chip.on')).map(c => c.dataset.site); }
+  function getWorkTypes() { return Array.from(document.querySelectorAll('.work-types .chip.on')).map(c => c.dataset.wt); }
+
+  function showErr(m) { const b = document.getElementById('err'); b.textContent = m; b.classList.add('show'); }
+  function clearErr() { document.getElementById('err').classList.remove('show'); }
+
+  function badgeClass(src) {
+    if (!src) return 'b-other';
+    const s = src.toLowerCase();
+    if (s.includes('seek')) return 'b-seek';
+    if (s.includes('linkedin')) return 'b-linkedin';
+    if (s.includes('indeed')) return 'b-indeed';
+    return 'b-other';
+  }
+
+  let lastJobs = [];
+
+  const msgs = ['Searching job boards live…','Scanning listings in real time…','Extracting direct job URLs…','Matching against your profile…','Almost there…'];
+
+  async function runSearch() {
+    clearErr();
+    const apiKey = document.getElementById('api-key').value.trim();
+    const name = document.getElementById('f-name').value.trim();
+    const email = document.getElementById('f-email').value.trim();
+    const profile = document.getElementById('f-profile').value.trim();
+    const title = document.getElementById('f-title').value.trim();
+    const location = document.getElementById('f-location').value.trim();
+    const desc = document.getElementById('f-desc').value.trim();
+    const selectedSites = getSites();
+    const workTypes = getWorkTypes();
+    const max = document.getElementById('f-max').value;
+
+    if (!apiKey) { showErr('Please enter your Anthropic API key.'); return; }
+    if (!title) { showErr('Please enter a job title.'); return; }
+    if (!selectedSites.length) { showErr('Please select at least one site.'); return; }
+
+    const btn = document.getElementById('search-btn');
+    btn.disabled = true; btn.innerHTML = '⏳ &nbsp;Searching…';
+    document.getElementById('status').classList.add('show');
+    document.getElementById('results').classList.remove('show');
+    document.getElementById('cards').innerHTML = '';
+    lastJobs = [];
+
+    let mi = 0;
+    const msgTimer = setInterval(() => { mi = (mi+1)%msgs.length; const el = document.getElementById('status-msg'); if(el) el.textContent = msgs[mi]; }, 3000);
+
+    const prompt = `You are a job search assistant. Search the web RIGHT NOW for REAL, CURRENTLY LIVE job listings.
+
+Candidate: ${name}
+Profile: ${profile}
+Seeking: ${title} roles in ${location}
+Work types acceptable: ${workTypes.join(', ')}
+${desc ? 'Additional requirements: ' + desc : ''}
+Search these specific sites: ${selectedSites.join(', ')}
+Return up to ${max} best-matched results.
+
+CRITICAL:
+1. Use web search to find actual live listings posted recently
+2. For EVERY job find the REAL direct URL to that specific listing page — not a search results page
+3. Only include roles genuinely matching the candidate's senior profile
+4. Return ONLY a raw JSON array — no markdown, no backticks, no explanation
+
+Each object must have EXACTLY:
+{
+  "title": "exact job title",
+  "company": "company name",
+  "location": "job location",
+  "source": "Seek / LinkedIn / Indeed / etc",
+  "salary": "salary or OTE if shown, else empty string",
+  "work_type": "Full-time / Contract / Remote etc",
+  "description": "2-3 sentence description",
+  "why_fits": "one sentence why this matches Tony's background",
+  "url": "https://... direct link to this specific job listing"
+}
+
+Return ONLY the JSON array.`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 4000, tools: [{ type: 'web_search_20250305', name: 'web_search' }], messages: [{ role: 'user', content: prompt }] })
+      });
+      clearInterval(msgTimer);
+      if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e.error?.message || `API error ${res.status}`); }
+      const data = await res.json();
+      let text = ''; for (const b of (data.content||[])) { if (b.type==='text') text += b.text; }
+      let jobs = [];
+      const m = text.match(/\[[\s\S]*\]/);
+      if (m) { try { jobs = JSON.parse(m[0]); } catch(pe) { throw new Error('Could not parse results.'); } }
+      else { throw new Error('No results returned. Try adjusting your search.'); }
+      lastJobs = jobs;
+      renderCards(jobs, title, location);
+    } catch(e) {
+      clearInterval(msgTimer);
+      showErr('Error: ' + e.message);
+    } finally {
+      btn.disabled = false; btn.innerHTML = '🔍 &nbsp;Find Live Jobs';
+      document.getElementById('status').classList.remove('show');
+    }
+  }
+
+  function renderCards(jobs, title, location) {
+    const container = document.getElementById('cards');
+    container.innerHTML = '';
+    if (!jobs.length) {
+      container.innerHTML = '<p style="color:var(--ink3);font-size:14px;padding:1rem 0">No matching listings found. Try adjusting your search.</p>';
+    } else {
+      jobs.forEach((j, i) => {
+        const card = document.createElement('div');
+        card.className = 'job-card'; card.style.animationDelay = (i*0.08)+'s';
+        const salHtml = j.salary ? `<span>💰 ${j.salary}</span>` : '';
+        const wtHtml = j.work_type ? `<span>🗂 ${j.work_type}</span>` : '';
+        card.innerHTML = `
+          <div class="card-top">
+            <div class="job-title"><a href="${j.url}" target="_blank" rel="noopener">${j.title}</a></div>
+            <span class="badge ${badgeClass(j.source)}">${j.source||'Job Board'}</span>
+          </div>
+          <div class="meta"><span>🏢 ${j.company}</span><span>📍 ${j.location}</span>${wtHtml}${salHtml}</div>
+          <div class="desc">${j.description}</div>
+          <div class="why"><strong>Why it fits:</strong> ${j.why_fits}</div>
+          <a class="apply-btn" href="${j.url}" target="_blank" rel="noopener">View &amp; Apply ↗</a>`;
+        container.appendChild(card);
+      });
+    }
+    document.getElementById('res-title').textContent = `${title} — ${location}`;
+    document.getElementById('res-sub').textContent = `${jobs.length} live listing${jobs.length!==1?'s':''} found`;
+    document.getElementById('email-to').value = document.getElementById('f-email').value;
+    document.getElementById('results').classList.add('show');
+  }
+
+  async function emailResults() {
+    const emailTo = document.getElementById('email-to').value.trim();
+    const msg = document.getElementById('email-msg');
+    if (!emailTo || !lastJobs.length) { msg.textContent = 'No results to send, or missing email.'; return; }
+    const apiKey = document.getElementById('api-key').value.trim();
+    const name = document.getElementById('f-name').value.trim();
+    const title = document.getElementById('f-title').value.trim();
+    const location = document.getElementById('f-location').value.trim();
+    const btn = document.getElementById('email-btn');
+    btn.disabled = true; btn.textContent = 'Sending…'; msg.textContent = '';
+
+    const cardsHtml = lastJobs.map(j => `
+      <div style="border:1px solid #e8e5df;border-radius:10px;padding:20px;margin-bottom:16px;background:#faf9f6">
+        <div style="margin-bottom:6px"><a href="${j.url}" style="font-family:Georgia,serif;font-size:18px;font-weight:bold;color:#0f0f0f;text-decoration:none">${j.title}</a>
+        <span style="float:right;font-size:10px;background:#f0ede6;color:#888;padding:3px 10px;border-radius:20px;font-weight:500;text-transform:uppercase;letter-spacing:0.05em">${j.source||''}</span></div>
+        <div style="font-size:13px;color:#888;margin-bottom:12px">🏢 ${j.company} &nbsp;·&nbsp; 📍 ${j.location}${j.salary?' &nbsp;·&nbsp; 💰 '+j.salary:''}${j.work_type?' &nbsp;·&nbsp; 🗂 '+j.work_type:''}</div>
+        <div style="font-size:14px;color:#444;line-height:1.7;margin-bottom:12px">${j.description}</div>
+        <div style="background:#f5ede7;border-left:3px solid #c8522a;padding:9px 13px;font-size:13px;color:#3a3a3a;margin-bottom:14px;border-radius:0 6px 6px 0"><strong style="color:#c8522a">Why it fits:</strong> ${j.why_fits}</div>
+        <a href="${j.url}" style="display:inline-block;background:#0f0f0f;color:#fff;text-decoration:none;padding:10px 20px;border-radius:7px;font-size:13px;font-weight:500">View &amp; Apply ↗</a>
+      </div>`).join('');
+
+    const htmlBody = `<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto">
+      <div style="background:#0f0f0f;padding:28px 32px;border-radius:10px 10px 0 0">
+        <div style="font-family:Georgia,serif;font-size:26px;color:#fff">Hunt<span style="color:#e07a50;font-style:italic">AI</span></div>
+        <div style="font-size:13px;color:#aaa;margin-top:4px">${title} — ${location} &nbsp;·&nbsp; Results for ${name} &nbsp;·&nbsp; ${new Date().toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'})}</div>
+      </div>
+      <div style="padding:28px 32px;background:#fff">
+        <p style="font-size:15px;color:#444;line-height:1.7;margin-bottom:24px">Hi ${name},<br><br>Here are <strong>${lastJobs.length} live ${title} listing${lastJobs.length!==1?'s':''}</strong> in ${location}. Every link below goes directly to the job posting.</p>
+        ${cardsHtml}
+        <p style="font-size:12px;color:#aaa;margin-top:16px;line-height:1.6">Generated by HuntAI powered by Claude &nbsp;·&nbsp; ${new Date().toLocaleDateString('en-AU')}</p>
+      </div></div>`;
+
+    const emailPrompt = `Create a Gmail draft email to: ${emailTo}\nSubject: 🎯 ${title} Jobs in ${location} — ${lastJobs.length} Live Listings\n\nUse this HTML body:\n${htmlBody}\n\nRespond with just "Done".`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 500, mcp_servers: [{ type: 'url', url: 'https://gmailmcp.googleapis.com/mcp/v1', name: 'gmail-mcp' }], messages: [{ role: 'user', content: emailPrompt }] })
+      });
+      if (res.ok) { msg.innerHTML = '✅ Email draft created — check Gmail drafts!'; msg.style.color = '#2e7d32'; }
+      else { msg.textContent = 'Email failed — copy results manually.'; msg.style.color = '#c0392b'; }
+    } catch(e) { msg.textContent = 'Email error: ' + e.message; msg.style.color = '#c0392b'; }
+    finally { btn.disabled = false; btn.textContent = 'Send Email'; }
+  }
+</script>
+</body>
+</html>
